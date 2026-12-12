@@ -24,6 +24,21 @@ class Triple:
 Fact = tuple[str, str, str, str]
 
 
+def personalized_pagerank(graph: nx.Graph, seeds: dict[str, float], alpha: float = 0.85, steps: int = 40) -> dict:
+    """Power-iteration PageRank that teleports back to ``seeds`` (pure Python, no SciPy)."""
+    total = sum(seeds.values())
+    teleport = {n: seeds.get(n, 0.0) / total for n in graph}
+    rank = dict(teleport)
+    for _ in range(steps):
+        nxt = {n: (1 - alpha) * teleport[n] for n in graph}
+        for node, score in rank.items():
+            neighbors = list(graph.neighbors(node))
+            for other in neighbors or [node]:
+                nxt[other] += alpha * score / max(len(neighbors), 1)
+        rank = nxt
+    return rank
+
+
 class KnowledgeGraph:
     """Directed multigraph of entities; every edge remembers the chunk it came from."""
 
@@ -58,10 +73,11 @@ class KnowledgeGraph:
             if entity in self.graph:
                 nodes |= set(nx.single_source_shortest_path_length(undirected, entity, cutoff=hops))
         names = nx.get_node_attributes(self.graph, "name")
-        return [
-            (names[s], data["relation"], names[o], data["chunk"])
-            for s, o, data in self.graph.subgraph(nodes).edges(data=True)
-        ]
+        sub = self.graph.subgraph(nodes)
+        seeds = {e: 1.0 for e in entities if e in sub}
+        rank = personalized_pagerank(sub.to_undirected(as_view=True), seeds) if seeds else {}
+        edges = sorted(sub.edges(data=True), key=lambda e: -(rank.get(e[0], 0) + rank.get(e[1], 0)))
+        return [(names[s], data["relation"], names[o], data["chunk"]) for s, o, data in edges]
 
     def top_entities(self, n: int = 20) -> list[tuple[str, int]]:
         """Most connected entities as ``(name, degree)``."""
