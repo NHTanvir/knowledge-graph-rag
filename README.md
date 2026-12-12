@@ -38,7 +38,7 @@ export ANTHROPIC_API_KEY=sk-ant-...
 
 kg-rag index ./docs -o graph.json        # extract triples into a graph
 kg-rag entities graph.json -n 10         # most connected entities
-kg-rag ask graph.json "Where did Marie Curie's husband work?"
+kg-rag ask graph.json "Where did Marie Curie's husband work?" --hops 2
 ```
 
 ```python
