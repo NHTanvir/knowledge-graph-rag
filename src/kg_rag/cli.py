@@ -6,6 +6,7 @@ import argparse
 from pathlib import Path
 
 from .llm import ClaudeLLM
+from .graph import to_mermaid, write_graphml
 from .pipeline import GraphRAG
 
 SUFFIXES = {".md", ".markdown", ".txt", ".rst"}
@@ -24,6 +25,10 @@ def main(argv: list[str] | None = None) -> int:
     entities = sub.add_parser("entities", help="list the most connected entities")
     entities.add_argument("graph")
     entities.add_argument("-n", type=int, default=20)
+    export = sub.add_parser("export", help="export the graph as Mermaid or GraphML")
+    export.add_argument("graph")
+    export.add_argument("--format", choices=["mermaid", "graphml"], default="mermaid")
+    export.add_argument("-o", "--output", help="output file (Mermaid prints to stdout by default)")
     args = parser.parse_args(argv)
     llm = ClaudeLLM(args.model) if args.model else None
 
@@ -40,6 +45,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "entities":
         for name, degree in rag.kg.top_entities(args.n):
             print(f"{degree:4d}  {name}")
+        return 0
+    if args.command == "export":
+        if args.format == "graphml":
+            write_graphml(rag.kg, args.output or "graph.graphml")
+            print(f"wrote {args.output or 'graph.graphml'}")
+        elif args.output:
+            Path(args.output).write_text(to_mermaid(rag.kg))
+        else:
+            print(to_mermaid(rag.kg))
         return 0
     answer = rag.ask(args.question)
     print(answer.text)

@@ -79,3 +79,22 @@ class KnowledgeGraph:
         kg.graph = nx.node_link_graph(data["graph"], directed=True, multigraph=True, edges="edges")
         kg.chunks = data["chunks"]
         return kg
+
+
+def to_mermaid(kg: KnowledgeGraph, limit: int = 100) -> str:
+    """Mermaid ``flowchart`` of up to ``limit`` edges, ready to paste into Markdown."""
+    ids = {key: f"n{i}" for i, key in enumerate(kg.graph.nodes)}
+    lines = ["flowchart LR"]
+    for s, o, data in list(kg.graph.edges(data=True))[:limit]:
+        a, b = kg.graph.nodes[s]["name"].replace('"', "'"), kg.graph.nodes[o]["name"].replace('"', "'")
+        relation = data["relation"].replace('"', "'")
+        lines.append(f'    {ids[s]}["{a}"] -->|"{relation}"| {ids[o]}["{b}"]')
+    return "\n".join(lines)
+
+
+def write_graphml(kg: KnowledgeGraph, path: str) -> None:
+    """GraphML for Gephi, yEd or Cytoscape (list attributes are joined into strings)."""
+    graph = kg.graph.copy()
+    for _, data in graph.nodes(data=True):
+        data["chunks"] = ",".join(data.get("chunks", []))
+    nx.write_graphml(graph, path)

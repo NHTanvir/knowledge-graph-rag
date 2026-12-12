@@ -83,7 +83,7 @@ Extraction runs with `effort="low"`, answers with `effort="medium"`.
 
 **When should I use knowledge graph RAG instead of vector search?** When questions are about relationships, chains of facts, or "who/what is connected to X" — and when you want to show the facts behind an answer.
 
-**Can I inspect the graph?** Yes: `kg-rag entities graph.json`, or load the JSON with `networkx.node_link_graph`.
+**Can I inspect the graph?** Yes: `kg-rag entities graph.json`, `kg-rag export graph.json` (Mermaid, paste into any Markdown) or `kg-rag export graph.json --format graphml -o graph.graphml` for Gephi, yEd or Cytoscape.
 
 ## Limitations
 
