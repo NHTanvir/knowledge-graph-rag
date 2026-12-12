@@ -16,7 +16,7 @@ Vector RAG retrieves passages that look like the question. Knowledge graph RAG r
 2. **Extract** triples from every chunk with Claude (in parallel), reusing canonical entity names.
 3. **Build** a directed NetworkX multigraph; each edge keeps the chunk it came from.
 4. **Link** entities named in the question to graph nodes.
-5. **Expand** to their k-hop neighborhood and collect facts plus source passages.
+5. **Expand** to their k-hop neighborhood, rank facts with personalized PageRank seeded on the question entities, and keep the top `max_facts` with their source passages.
 6. **Answer** with Claude from those facts, citing `[chunk_id]`.
 
 ```mermaid
