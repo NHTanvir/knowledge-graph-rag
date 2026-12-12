@@ -37,6 +37,7 @@ pip install git+https://github.com/NHTanvir/knowledge-graph-rag
 export ANTHROPIC_API_KEY=sk-ant-...
 
 kg-rag index ./docs -o graph.json        # extract triples into a graph
+kg-rag index ./new-docs -o graph.json --update   # extend the graph; known files are skipped
 kg-rag entities graph.json -n 10         # most connected entities
 kg-rag ask graph.json "Where did Marie Curie's husband work?"
 ```

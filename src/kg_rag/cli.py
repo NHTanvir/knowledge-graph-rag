@@ -18,6 +18,7 @@ def main(argv: list[str] | None = None) -> int:
     index = sub.add_parser("index", help="extract a knowledge graph from files or folders")
     index.add_argument("paths", nargs="+")
     index.add_argument("-o", "--output", default="graph.json")
+    index.add_argument("--update", action="store_true", help="add new files to an existing graph")
     ask = sub.add_parser("ask", help="answer a question from the graph")
     ask.add_argument("graph")
     ask.add_argument("question")
@@ -28,9 +29,11 @@ def main(argv: list[str] | None = None) -> int:
     llm = ClaudeLLM(args.model) if args.model else None
 
     if args.command == "index":
-        rag = GraphRAG(llm)
+        existing = args.update and Path(args.output).exists()
+        rag = GraphRAG.load(args.output, llm) if existing else GraphRAG(llm)
         files = [f for p in map(Path, args.paths) for f in (sorted(p.rglob("*")) if p.is_dir() else [p])]
         files = [f for f in files if f.is_file() and f.suffix.lower() in SUFFIXES]
+        files = [f for f in files if f"{f}#0" not in rag.kg.chunks]
         triples = sum(rag.add_document(str(f), f.read_text(encoding="utf-8")) for f in files)
         rag.save(args.output)
         print(f"{len(files)} files -> {triples} triples, {rag.kg.graph.number_of_nodes()} entities -> {args.output}")
