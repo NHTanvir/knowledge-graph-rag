@@ -21,6 +21,7 @@ def main(argv: list[str] | None = None) -> int:
     ask = sub.add_parser("ask", help="answer a question from the graph")
     ask.add_argument("graph")
     ask.add_argument("question")
+    ask.add_argument("--hops", type=int, default=1, help="neighborhood radius (2 for multi-hop questions)")
     entities = sub.add_parser("entities", help="list the most connected entities")
     entities.add_argument("graph")
     entities.add_argument("-n", type=int, default=20)
@@ -36,7 +37,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{len(files)} files -> {triples} triples, {rag.kg.graph.number_of_nodes()} entities -> {args.output}")
         return 0
 
-    rag = GraphRAG.load(args.graph, llm)
+    rag = GraphRAG.load(args.graph, llm, hops=getattr(args, "hops", 1))
     if args.command == "entities":
         for name, degree in rag.kg.top_entities(args.n):
             print(f"{degree:4d}  {name}")
