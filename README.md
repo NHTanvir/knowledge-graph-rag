@@ -79,7 +79,7 @@ Extraction runs with `effort="low"`, answers with `effort="medium"`.
 
 **Do I need Neo4j or a graph database?** No. The graph is an in-memory NetworkX multigraph saved as JSON; that comfortably handles tens of thousands of entities.
 
-**How are entities in my question found?** Graph entity names are matched against the question text (whole words, case-insensitive), longest names first.
+**How are entities in my question found?** Graph entity names are matched against the question text (whole words, case-insensitive), longest names first. If nothing matches — aliases like "Madame Curie" — Claude picks the referenced entities from the graph's entity list.
 
 **When should I use knowledge graph RAG instead of vector search?** When questions are about relationships, chains of facts, or "who/what is connected to X" — and when you want to show the facts behind an answer.
 

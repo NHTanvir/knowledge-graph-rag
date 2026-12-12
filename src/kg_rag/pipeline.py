@@ -2,19 +2,31 @@
 
 from __future__ import annotations
 
+import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .extract import extract_triples
-from .graph import Fact, KnowledgeGraph
+from .graph import Fact, KnowledgeGraph, entity_key
 from .llm import LLM, ClaudeLLM
 
 ANSWER_SYSTEM = (
     "Answer using only the knowledge graph facts and source passages provided. "
     "Cite passages inline as [chunk_id]. If they do not contain the answer, say so instead of guessing."
 )
+
+
+LINK_PROMPT = """Which of these knowledge graph entities does the question refer to (directly or by alias)?
+
+<entities>
+{entities}
+</entities>
+
+Question: {question}
+
+Reply with only a JSON list of entity names copied exactly from the list, e.g. ["Marie Curie"]."""
 
 
 @dataclass
@@ -72,8 +84,23 @@ class GraphRAG:
                 total += len(triples)
         return total
 
+    def link_entities(self, question: str) -> list[str]:
+        """Ask Claude which graph entities a question refers to (handles aliases and paraphrases)."""
+        names = [self.kg.graph.nodes[key]["name"] for key, _ in sorted(self.kg.graph.degree, key=lambda x: -x[1])]
+        prompt = LINK_PROMPT.format(entities="\n".join(names[:500]), question=question)
+        raw = self.llm.complete("You link questions to knowledge graph entities.", prompt, effort="low", max_tokens=4000)
+        match = re.search(r"\[.*\]", raw, re.S)
+        try:
+            picked = json.loads(match.group(0)) if match else []
+        except json.JSONDecodeError:
+            return []
+        keys = [entity_key(name) for name in picked if isinstance(name, str)]
+        return [key for key in keys if key in self.kg.graph]
+
     def retrieve(self, question: str) -> tuple[list[str], list[Fact]]:
         entities = self.kg.find_entities(question)
+        if not entities and self.kg.graph.number_of_nodes():
+            entities = self.link_entities(question)
         return entities, self.kg.neighborhood(entities, self.hops)[: self.max_facts]
 
     def ask(self, question: str) -> Answer:
