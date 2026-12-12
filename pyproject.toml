@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "knowledge-graph-rag"
+version = "0.1.0"
+description = "Knowledge graph RAG in Python: Claude extracts entities and relations into a NetworkX graph and answers multi-hop questions with citations."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "NHTanvir" }]
+keywords = ["rag", "knowledge-graph", "graphrag", "graph-rag", "networkx", "entity-extraction", "claude", "anthropic", "llm"]
+dependencies = ["anthropic>=2.0", "networkx>=3.4"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+kg-rag = "kg_rag.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/NHTanvir/knowledge-graph-rag"
+Issues = "https://github.com/NHTanvir/knowledge-graph-rag/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kg_rag"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
